@@ -11,12 +11,21 @@ def get_codex_home() -> Path:
     return Path(codex_home).expanduser() if codex_home else Path.home() / ".codex"
 
 
+def _read_rule_file(path: Path, *, scope: str) -> dict[str, str]:
+    """Read one rule file, naming it in the error when it cannot be read."""
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise RuntimeError(f"Cannot read Codex rule file {path}: {exc}") from exc
+    return {"scope": scope, "path": str(path), "content": content}
+
+
 def _read_rule_files(directory: Path, *, scope: str) -> list[dict[str, str]]:
     """Read direct .rules files from one Codex config layer."""
     if not directory.is_dir():
         return []
     return [
-        {"scope": scope, "path": str(path), "content": path.read_text(encoding="utf-8")}
+        _read_rule_file(path, scope=scope)
         for path in sorted(directory.glob("*.rules"))
         if path.is_file()
     ]
